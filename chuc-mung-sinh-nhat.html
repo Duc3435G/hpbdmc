@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chúc Mừng Sinh Nhật</title>
+<!--
+  Thẻ chúc mừng sinh nhật — thiết kế kiểu "thiệp mời in lụa trên nền trời đêm"
+  · Paper ivory + khung vàng foil, chữ Fraunces (display) + Caveat (viết tay) + Inter (nhãn)
+  · Nền trời: sao lấp lánh + sao chổi (canvas), confetti (canvas riêng)
+  · Tương tác: bấm nút "Thổi nến" để tắt nến + bật nhạc (chucmungsinhnhat.mp3)
+  · Nội dung người dùng tự sửa: chỉ cần sửa khối CONFIG trong <script> bên dưới
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Caveat:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root{
+    /* nền trời */
+    --sky-1:#0b1024;
+    --sky-2:#141c38;
+    --sky-3:#232f57;
+    /* giấy & mực (ngành in thiệp) */
+    --paper:#f6f0e2;
+    --paper-deep:#efe6d0;
+    --ink:#232c52;         /* mực xanh tím than, như nét in trên giấy */
+    --ink-soft:#5a6384;
+    /* vàng foil */
+    --gold:#b3924c;
+    --gold-soft:#d9c28e;
+    --gold-dim:#c7b078;
+    /* nến & chi tiết */
+    --rose:#c46f6f;
+    --cream:#f3ead6;
+    --wax:#9e4242;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    min-height:100vh;
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    color:var(--ink);
+    background:radial-gradient(120% 90% at 50% 8%, var(--sky-3) 0%, var(--sky-2) 46%, var(--sky-1) 100%);
+    display:flex;justify-content:center;align-items:flex-start;
+    padding:clamp(28px,6vh,72px) 16px 96px;
+    overflow-x:hidden;
+  }
+  canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+  #sky{z-index:0}
+  #fx{z-index:50}
+
+  /* ============ THIẾP GIẤY ============ */
+  .card{
+    position:relative;z-index:10;
+    width:100%;max-width:660px;
+    background:var(--paper);
+    background-image:
+      radial-gradient(80% 60% at 20% 0%, #fffdf4 0%, transparent 60%),
+      radial-gradient(90% 70% at 90% 100%, var(--paper-deep) 0%, transparent 55%);
+    border:1px solid var(--gold-soft);
+    box-shadow:
+      0 1px 0 #fff8,
+      0 30px 70px -30px #000c,
+      0 6px 18px -8px #0006;
+    padding:clamp(30px,5.5vw,52px) clamp(24px,5vw,46px) clamp(30px,5vw,44px);
+    animation:rise .9s cubic-bezier(.2,.8,.2,1) both;
+  }
+  /* khung vàng mỏng thứ hai, cách mép giấy 8px — như khung in lụa */
+  .card::before{
+    content:"";position:absolute;inset:8px;
+    border:1px solid #b3924c4d;pointer-events:none;
+  }
+  /* 4 góc: dấu foil (thư pháp "vương quỳ"), không phải bo tròn */
+  .card::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(var(--gold),var(--gold)) 8px 8px/22px 1px no-repeat,
+      linear-gradient(var(--gold),var(--gold)) 8px 8px/1px 22px no-repeat,
+      linear-gradient(var(--gold),var(--gold)) right 8px 8px/22px 1px no-repeat,
+      linear-gradient(var(--gold),var(--gold)) right 8px 8px/1px 22px no-repeat,
+      linear-gradient(var(--gold),var(--gold)) left 8px bottom 8px/1px 22px no-repeat,
+      linear-gradient(var(--gold),var(--gold)) left 8px bottom 8px/22px 1px no-repeat,
+      linear-gradient(var(--gold),var(--gold)) right 8px bottom 8px/22px 1px no-repeat,
+      linear-gradient(var(--gold),var(--gold)) right 8px bottom 8px/1px 22px no-repeat;
+  }
+
+  .kicker{
+    font-size:11px;font-weight:600;letter-spacing:.42em;text-transform:uppercase;
+    color:var(--gold);
+    display:flex;align-items:center;gap:14px;
+    animation:rise .9s .12s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .kicker::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--gold-soft),transparent)}
+
+  h1.name{
+    font-family:"Fraunces",Georgia,"Times New Roman",serif;
+    font-weight:560;font-variation-settings:"opsz" 144;
+    font-size:clamp(40px,8.5vw,64px);line-height:1.06;
+    margin:14px 0 10px;
+    color:var(--ink);text-wrap:balance;
+  }
+  h1.name .it{font-style:italic;font-weight:480}
+  h1.name .letter{display:inline-block;animation:letter .55s cubic-bezier(.2,1.2,.3,1) both}
+
+  .subline{
+    display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+    font-size:14px;color:var(--ink-soft);
+    animation:rise .9s .3s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .subline .age{
+    display:inline-block;padding:4px 12px 4px 10px;
+    border:1px solid var(--gold-soft);border-radius:999px;
+    font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--gold);background:#fffdf4aa;
+  }
+
+  /* ============ BÁNH (minh hoạ giấy — CSS) ============ */
+  .cake-zone{margin:44px 0 6px;animation:rise .9s .42s cubic-bezier(.2,.8,.2,1) both}
+  .cake{position:relative;width:min(340px,76vw);height:224px;margin:0 auto}
+  .plate{
+    position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+    width:100%;height:44px;border-radius:50%;
+    background:radial-gradient(ellipse at 50% 40%, #fff8 0%, transparent 60%), #d9c28e4d;
+    border:1px solid #b3924c55;
+  }
+  .tier{
+    position:absolute;left:50%;transform:translateX(-50%);
+    border-radius:12px 12px 5px 5px;
+    box-shadow:inset 0 -10px 0 #00000010, inset 0 8px 0 #ffffff66;
+  }
+  .t1{bottom:26px;width:84%;height:92px;background:linear-gradient(var(--cream), #e9ddc0)}
+  .t2{bottom:96px;width:64%;height:62px;background:linear-gradient(#f7efdc, #e5d9bd)}
+  .t3{bottom:152px;width:45%;height:48px;background:linear-gradient(var(--paper), #e9decb)}
+  .drips{
+    position:absolute;left:50%;transform:translateX(-50%);
+    background:#fbf6e9;
+    -webkit-mask-image:repeating-linear-gradient(90deg,#000 0 12px,transparent 12px 18px);
+    mask-image:repeating-linear-gradient(90deg,#000 0 12px,transparent 12px 18px);
+  }
+  .d1{bottom:104px;width:84%;height:16px}
+  .d2{bottom:158px;width:64%;height:13px}
+
+  .candles{
+    position:absolute;bottom:200px;left:50%;transform:translateX(-50%);
+    width:45%;display:flex;justify-content:space-between;
+  }
+  .candle{position:relative;width:8px;flex:0 0 8px}
+  .candle:nth-child(1){height:44px}
+  .candle:nth-child(2){height:56px;margin-bottom:6px}
+  .candle:nth-child(3){height:64px;margin-bottom:3px}
+  .candle:nth-child(4){height:54px;margin-bottom:5px}
+  .candle:nth-child(5){height:42px}
+  .candle .wax{
+    position:absolute;inset:0;border-radius:4px 4px 0 0;
+    background:linear-gradient(90deg,#d8ccae 0%,#efe6cf 40%,#d5c8a6 100%);
+    box-shadow:inset 0 3px 0 #fff8;
+  }
+  .candle .wick{
+    position:absolute;left:50%;transform:translateX(-50%);
+    bottom:100%;width:2px;height:5px;background:#4a4438;
+  }
+  .flame{
+    position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(calc(-50% + var(--lean,0px)));
+    width:9px;height:17px;pointer-events:none;
+    background:radial-gradient(50% 62% at 50% 68%, #fff8d8 0%, #ffcf5c 45%, #f59b35 72%, transparent 74%);
+    border-radius:50% 50% 32% 32%/72% 72% 28% 28%;
+    box-shadow:0 0 14px 3px #f7b9558c, 0 0 34px 10px #f7b95533;
+    transform-origin:50% 100%;
+    animation:flicker 1.7s ease-in-out infinite;
+    transition:transform .3s ease;
+  }
+  .candle .smoke{
+    position:absolute;bottom:calc(100% + 10px);left:50%;width:7px;height:7px;
+    border-radius:50%;background:#a8a19880;opacity:0;filter:blur(1px);
+  }
+  .candle.out .flame{animation:none;opacity:0;transform:translateX(-50%) scale(.2);transition:transform .5s ease,opacity .5s ease}
+  .candle.out .smoke{animation:smoke 2.2s ease-out forwards}
+
+  /* biển số tuổi: lật ra sau khi thổi nến + đếm số */
+  .plaque{
+    position:absolute;bottom:26px;left:50%;transform:translate(-50%,0) rotate(-1.2deg);
+    padding:5px 16px;background:#fffdf4;border:1px solid var(--gold-soft);
+    border-radius:3px;box-shadow:0 3px 8px -3px #0004;
+    display:flex;align-items:baseline;gap:8px;white-space:nowrap;
+    opacity:0;
+  }
+  .plaque .lbl{font-size:10px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft)}
+  .plaque .num{
+    font-family:"Fraunces",Georgia,serif;font-weight:600;
+    font-variation-settings:"opsz" 72;
+    font-size:clamp(24px,7vw,34px);line-height:1;color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .plaque.show{animation:plaqueIn .6s .15s cubic-bezier(.2,1.4,.4,1) forwards}
+
+  .hint{
+    margin-top:14px;text-align:center;
+    font-family:"Caveat",cursive;font-size:19px;color:var(--ink-soft);
+    transition:opacity .8s;
+  }
+  .hint.gone{opacity:0}
+
+  /* ============ NÚT THỔI NẾN ============ */
+  .blow{
+    display:inline-flex;align-items:center;gap:10px;
+    margin:26px auto 0;padding:13px 28px;
+    background:#fffdf4;border:1px solid var(--gold);border-radius:999px;
+    font-family:"Inter",sans-serif;font-size:12px;font-weight:600;
+    letter-spacing:.24em;text-transform:uppercase;color:var(--ink);
+    cursor:pointer;box-shadow:0 6px 18px -8px #0006;
+    transition:background .3s,color .3s,transform .2s,box-shadow .3s,opacity .5s;
+    animation:rise .9s .54s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .blow svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .blow:hover{background:var(--ink);color:var(--paper);border-color:var(--ink);transform:translateY(-1px)}
+  .blow:active{transform:scale(.97)}
+  .blow.gone{opacity:0;pointer-events:none;transform:translateY(10px)}
+
+  /* ============ LỜI CHỨC & KÝ ============ */
+  .rule{
+    margin:36px 0 22px;height:1px;
+    background:linear-gradient(90deg,transparent, var(--gold-soft) 18%, var(--gold-soft) 82%, transparent);
+    position:relative;
+  }
+  .rule::after{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);
+    width:7px;height:7px;background:var(--gold-soft);
+    box-shadow:0 0 0 3px var(--paper);
+  }
+  .wish-list{list-style:none}
+  .wish-list li{
+    font-family:"Caveat",cursive;font-size:21px;line-height:1.5;color:#3a4266;
+    padding:2px 0 2px 22px;position:relative;
+  }
+  .wish-list li::before{
+    content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;
+    background:radial-gradient(circle at 35% 30%, #b3564f, var(--wax));
+    border-radius:50%;
+  }
+  .wishes{animation:rise .9s .66s cubic-bezier(.2,.8,.2,1) both}
+  .sign{
+    display:flex;align-items:center;justify-content:flex-end;gap:14px;
+    margin-top:30px;animation:rise .9s .78s cubic-bezier(.2,.8,.2,1) both;
+  }
+  .sign .from{font-size:11px;font-weight:600;letter-spacing:.26em;text-transform:uppercase;color:var(--ink-soft)}
+  .sign .name2{
+    font-family:"Caveat",cursive;font-size:28px;color:var(--ink);transform:rotate(-2deg);
+  }
+  .sign .wax{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #b3564f, var(--wax) 55%, #7c3232);
+    box-shadow:0 3px 6px #0005, inset 0 -4px 5px #0004;
+    display:grid;place-items:center;
+    font-family:"Fraunces",serif;font-weight:600;font-size:14px;color:#f3dcc4;
+  }
+
+  /* ============ KEYFRAMES ============ */
+  @keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+  @keyframes letter{from{opacity:0;transform:translateY(14px) }to{opacity:1;transform:none}}
+  @keyframes flicker{
+    0%,100%{transform:translateX(calc(-50% + var(--lean,0px))) scale(1)}
+    25%{transform:translateX(calc(-52% + var(--lean,0px))) scale(.92,1.12) rotate(-2deg)}
+    55%{transform:translateX(calc(-48% + var(--lean,0px))) scale(1.08,.9) rotate(2deg)}
+    78%{transform:translateX(calc(-50% + var(--lean,0px))) scale(.98,1.06)}
+  }
+  @keyframes smoke{
+    0%{opacity:0;transform:translate(-50%,0) scale(.5)}
+    12%{opacity:.55}
+    100%{opacity:0;transform:translate(-20%,-58px) scale(2.6)}
+  }
+  @keyframes plaqueIn{
+    from{opacity:0;transform:translate(-50%,8px) rotate(-1.2deg) scale(.8)}
+    to{opacity:1;transform:translate(-50%,0) rotate(-1.2deg) scale(1)}
+  }
+  @keyframes litFlame{
+    0%{opacity:0;transform:translateX(-50%) scale(.2)}
+    100%{opacity:1;transform:translateX(-50%) scale(1)}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .flame{animation:none}
+    *{animation-duration:.001ms!important;transition-duration:.001ms!important}
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="fx"></canvas>
+
+<main class="card">
+  <p class="kicker">Chúc mừng sinh nhật</p>
+  <h1 class="name" id="name"></h1>
+  <div class="subline" id="subline"></div>
+
+  <section class="cake-zone" aria-label="Bánh sinh nhật">
+    <div class="cake" id="cake">
+      <div class="plate"></div>
+      <div class="tier t1"></div><div class="drips d1"></div>
+      <div class="tier t2"></div><div class="drips d2"></div>
+      <div class="tier t3"></div>
+      <div class="candles" id="candles"></div>
+      <div class="plaque" id="plaque"><span class="lbl">Tuổi mới</span><span class="num">1</span></div>
+    </div>
+    <p class="hint" id="hint">Thổi nến và ước một điều nhé — nhạc sẽ tự bật 🎵</p>
+    <div style="text-align:center">
+      <button class="blow" id="blow" aria-label="Thổi nến và bật nhạc">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2s5 4 5 9a5 5 0 0 1-10 0c0-2.5 1.5-4 1.5-4S10 9 11.5 9 13 2 13 2z"/></svg>
+        Thổi nến
+      </button>
+    </div>
+  </section>
+
+  <section class="wishes">
+    <div class="rule"></div>
+    <ul class="wish-list" id="wish"></ul>
+    <div class="sign">
+      <span class="from" id="from-label"></span>
+      <span class="name2" id="sender"></span>
+      <span class="wax" id="wax">♥</span>
+    </div>
+  </section>
+</main>
+
+<audio id="song" src="chucmungsinhnhat.mp3" preload="auto"></audio>
+
+<script>
+/* =====================================================================
+   ✏️  BẠN CHỈ CẦN SỬA KHỐI NÀY ĐỂ ĐỔI NỘI DUNG
+   - receiverName : tên người nhận
+   - age          : tuổi mới (để null nếu muốn ẩn)
+   - mainSub      : dòng phụ ngắn dưới tên
+   - wishes       : danh sách lời chúc (viết tay)
+   - sender       : người gửi (hiện trong chữ ký)
+   ===================================================================== */
+const CONFIG = {
+  receiverName: "Minh Châu",
+  age: 17,
+  mainSub: "Một năm mới, những điều mới nhất",
+  wishes: [
+    "Happy Birthday",
+    "17+++",
+    ":))))",
+  ],
+  sender: "Lucasss",
+};
+/* ====================== CHẤM DỨT KHỐI CẤU HÌNH ===================== */
+
+/* -------- nội dung -------- */
+(function buildName(){
+  const el=document.getElementById("name");
+  const words=CONFIG.receiverName.trim().split(/\s+/);
+  el.innerHTML=words.map((w,i)=>{
+    const letters=w.split("").map((c,j)=>
+      `<span class="letter" style="animation-delay:${250+i*220+j*70}ms">${c}</span>`).join("");
+    return `<span class="${i?"it":""}">${i?"&nbsp;":""}${letters}</span>`;
+  }).join("");
+})();
+
+(function buildSub(){
+  const el=document.getElementById("subline");
+  el.innerHTML=`<span>${CONFIG.mainSub}</span>`;
+  if(CONFIG.age!=null){
+    const chip=document.createElement("span");
+    chip.className="age";chip.textContent="Tuổi mới · "+CONFIG.age;
+    el.appendChild(chip);
+  }
+})();
+
+document.getElementById("wish").innerHTML =
+  CONFIG.wishes.map(w=>`<li>${w}</li>`).join("");
+document.getElementById("sender").textContent = CONFIG.sender;
+document.getElementById("from-label").textContent = "Từ";
+document.getElementById("wax").textContent =
+  (CONFIG.sender.trim()[0]||"♥").toUpperCase();
+
+/* -------- nến: nút "Thổi nến" để tắt -------- */
+const candlesEl=document.getElementById("candles");
+const N_CANDLES=5;
+for(let i=0;i<N_CANDLES;i++){
+  const c=document.createElement("div");c.className="candle";
+  c.innerHTML=`<div class="wax"></div><div class="wick"></div>
+               <div class="smoke"></div>
+               <div class="flame"></div>`;
+  const fl=c.querySelector(".flame");
+  fl.style.animation=`litFlame .5s ${.9+i*.25}s both, flicker 1.7s ${1.6+i*.2}s infinite`;
+  /* ngọn lửa ngả nhẹ theo con trỏ khi rê — hiệu ứng "nến hơi" (chỉ nhìn, không bấm) */
+  fl.addEventListener("pointermove",e=>{
+    const r=c.getBoundingClientRect();
+    const dx=(e.clientX-(r.left+4))/r.width;   /* -1..1 */
+    fl.style.setProperty("--lean",(Math.max(-1,Math.min(1,dx))*3)+"px");
+  });
+  fl.addEventListener("pointerleave",()=>fl.style.setProperty("--lean","0px"));
+  candlesEl.appendChild(c);
+}
+
+let blown=false;
+function blowAll(){
+  if(blown)return;blown=true;
+  const p=document.getElementById("plaque");
+  if(CONFIG.age!=null){
+    p.classList.add("show");
+    const numEl=p.querySelector(".num");
+    /* đếm từ 1 lên tuổi đích — easeOutQuart cho dừng mềm ở số cuối */
+    const target=CONFIG.age,dur=1600,t0=performance.now();
+    const tick=now=>{
+      const t=Math.min(1,(now-t0)/dur);
+      const e=1-Math.pow(1-t,4);
+      numEl.textContent=1+Math.round(e*(target-1));
+      if(t<1)requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  document.querySelectorAll(".candle").forEach((c,i)=>setTimeout(()=>c.classList.add("out"),i*130));
+  document.getElementById("blow").classList.add("gone");
+  setTimeout(()=>{
+    document.getElementById("hint").classList.add("gone");
+    const r=candlesEl.getBoundingClientRect();
+    burstN(r.left+r.width/2, r.top, 90);
+    burstN(innerWidth*.18, innerHeight*.35, 40);
+    burstN(innerWidth*.82, innerHeight*.35, 40);
+  },650);
+  playSong();
+}
+document.getElementById("blow").addEventListener("click",blowAll);
+
+/* -------- nhạc: file MP3 trong cùng thư mục -------- */
+const song=document.getElementById("song");
+function playSong(){
+  /* giữ progress nếu bấm lại khi nhạc đang chạy — chỉ reset khi đã dừng hẳn */
+  if(song.paused){
+    song.currentTime=0;
+    song.play().catch(e=>console.warn("Chưa chạy được nhạc:",e));
+  }
+}
+
+/* ================= NỀN TRỜI: sao lấp lánh + sao chổi ================= */
+const sky=document.getElementById("sky"),sctx=sky.getContext("2d");
+const fx=document.getElementById("fx"),fctx=fx.getContext("2d");
+let W,H,DPR,stars=[],shoot=null,shootAt=3;
+function resize(){
+  DPR=Math.min(2,devicePixelRatio||1);
+  W=innerWidth;H=innerHeight;
+  [sky,fx].forEach(c=>{c.width=W*DPR;c.height=H*DPR;c.getContext("2d").setTransform(DPR,0,0,DPR,0,0);});
+  stars=[];
+  const n=Math.min(160,Math.round(W*H/11000));
+  for(let i=0;i<n;i++)stars.push({
+    x:Math.random()*W,y:Math.random()*H,
+    r:Math.random()*1.1+.3,p:Math.random()*Math.PI*2,
+    gold:Math.random()<.18
+  });
+}
+addEventListener("resize",resize);resize();
+
+/* confetti tông foil (vàng · ngà · hồng nhạt · lam) */
+const PALS=["#d9c28e","#f6f0e2","#e8a0a8","#8fa0c9","#b3924c"];
+let confetti=[];
+function burstN(cx,cy,n){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,s=Math.random()*6+2;
+    confetti.push({x:cx,y:cy,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2.4,
+      g:.16+Math.random()*.14,size:Math.random()*5+3,
+      color:PALS[i%PALS.length],rot:Math.random()*6,vr:(Math.random()-.5)*.35,life:1});
+  }
+}
+function loop(t){
+  /* sao */
+  sctx.clearRect(0,0,W,H);
+  for(const s of stars){
+    s.p+=.015;
+    sctx.globalAlpha=Math.max(0,(.35+Math.sin(s.p)*.35))*(s.gold?1:.8);
+    sctx.fillStyle=s.gold?"#e9d9a8":"#dfe8ff";
+    sctx.beginPath();sctx.arc(s.x,s.y,s.r,0,7);sctx.fill();
+  }
+  sctx.globalAlpha=1;
+  /* sao chổi định kỳ */
+  shootAt-=1/60;
+  if(shootAt<=0&&!shoot){
+    shoot={x:W*(.35+Math.random()*.5),y:20+Math.random()*H*.25,vx:-7-Math.random()*3,vy:3.2,life:1};
+    shootAt=5+Math.random()*6;
+  }
+  if(shoot){
+    shoot.x+=shoot.vx;shoot.y+=shoot.vy;shoot.life-=.012;
+    const g=sctx.createLinearGradient(shoot.x,shoot.y,shoot.x-shoot.vx*10,shoot.y-shoot.vy*10);
+    g.addColorStop(0,`rgba(255,244,214,${Math.max(0,shoot.life)})`);
+    g.addColorStop(1,"rgba(255,244,214,0)");
+    sctx.strokeStyle=g;sctx.lineWidth=1.6;sctx.beginPath();
+    sctx.moveTo(shoot.x,shoot.y);sctx.lineTo(shoot.x-shoot.vx*10,shoot.y-shoot.vy*10);sctx.stroke();
+    sctx.fillStyle=`rgba(255,250,230,${Math.max(0,shoot.life)})`;
+    sctx.beginPath();sctx.arc(shoot.x,shoot.y,1.8,0,7);sctx.fill();
+    if(shoot.life<=0||shoot.x<0||shoot.y>H)shoot=null;
+  }
+  /* confetti */
+  fctx.clearRect(0,0,W,H);
+  confetti=confetti.filter(c=>c.life>0&&c.y<H+24);
+  for(const c of confetti){
+    c.x+=c.vx;c.y+=c.vy;c.vy+=c.g;c.vx*=.992;c.rot+=c.vr;c.life-=.005;
+    fctx.save();fctx.translate(c.x,c.y);fctx.rotate(c.rot);
+    fctx.globalAlpha=Math.min(1,c.life*2.2);fctx.fillStyle=c.color;
+    fctx.fillRect(-c.size/2,-c.size/2.4,c.size,c.size*1.5);
+    fctx.restore();
+  }
+  fctx.globalAlpha=1;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+</script>
+</body>
+</html>
